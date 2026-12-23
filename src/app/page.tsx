@@ -56,7 +56,7 @@ export default async function Home() {
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent">
             Visual collective
           </p>
-          <h1 className="mt-4 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl">
+          <h1 className="mt-4 text-[clamp(2rem,11vw,3rem)] font-semibold leading-[1.05] tracking-tight sm:text-7xl">
             afterimage
             <span className="text-muted">.</span>
             thirds
