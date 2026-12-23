@@ -2,11 +2,13 @@ import Link from "next/link";
 import { ArrowIcon, InstagramIcon } from "@/components/Icons";
 import ContactForm from "@/components/ContactForm";
 import ScatterFrames, {
+  ALWAYS_SHOWN,
   SPOTS_COUNT,
   type CollageItem,
 } from "@/components/ScatterFrames";
 import { SITE, MEMBERS } from "@/lib/site";
 import { listFolderMedia } from "@/lib/drive";
+import { lens } from "@/lib/lens";
 
 export const revalidate = 300;
 
@@ -46,13 +48,27 @@ export default async function Home() {
     })
   );
   const collage = pickCollage(lists, SPOTS_COUNT);
+  // The entrance opens on whichever photo landed in a spot that shows on every screen.
+  const lensPhoto = collage
+    .slice(0, ALWAYS_SHOWN)
+    .find((p) => p.type === "image");
 
   return (
     <div>
+      {/* the entrance, printed into the page so it starts before the first paint */}
+      {lensPhoto && (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(${lens.toString()})("afterimage-lens")`,
+          }}
+        />
+      )}
       {/* Hero / about — full-bleed so the frames can scatter to the edges */}
       <section className="relative overflow-hidden">
-        <ScatterFrames items={collage} />
-        <div className="relative z-10 mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-center px-5 py-20">
+        <ScatterFrames items={collage} lensId={lensPhoto?.id} />
+        {/* the lens blades get drawn on this, it's empty and hidden the rest of the time */}
+        <canvas className="lens-blades" aria-hidden />
+        <div className="lens-wait lens-text relative z-10 mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-center px-5 py-20">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent">
             Visual collective
           </p>
@@ -81,7 +97,7 @@ export default async function Home() {
       </section>
 
       {/* The collective */}
-      <section className="mx-auto max-w-6xl border-t border-white/10 px-5 py-16">
+      <section className="lens-wait mx-auto max-w-6xl border-t border-white/10 px-5 py-16">
         <h2 className="font-mono text-sm uppercase tracking-[0.2em] text-muted">
           The collective
         </h2>
@@ -111,7 +127,7 @@ export default async function Home() {
       {/* Contact us */}
       <section
         id="contact"
-        className="mx-auto max-w-6xl scroll-mt-20 border-t border-white/10 px-5 py-16"
+        className="lens-wait mx-auto max-w-6xl scroll-mt-20 border-t border-white/10 px-5 py-16"
       >
         <h2 className="font-mono text-sm uppercase tracking-[0.2em] text-muted">
           Contact us

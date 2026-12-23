@@ -26,6 +26,51 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
+/* The entrance on the home page (src/lib/lens.ts). All of this only counts while
+   html has the lens class, without it the page is untouched. */
+.lens-blades {
+  display: none;
+}
+html.lens .lens-blades {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* everything that waits in the dark while the lens opens */
+html.lens .lens-wait {
+  opacity: var(--lens-page, 0);
+}
+html.lens .lens-text {
+  translate: 0 var(--lens-rise, 10px);
+}
+/* the frames sit over the words while the photo is big, and taps go through to the page */
+html.lens .lens-frames {
+  z-index: 20;
+  pointer-events: none;
+}
+html.lens .lens-frames > a {
+  transition: none;
+}
+/* the resting look is 55%, so the other frames fade up to that */
+html.lens .lens-frames > a:not([data-lens]) {
+  opacity: calc(var(--lens-page, 0) * 0.55);
+}
+/* the one in the lens: moved, turned and sized by the script, ends exactly in its own spot */
+html.lens [data-lens] {
+  z-index: 1;
+  opacity: var(--lens-o, 0);
+  translate: var(--lens-x, 0) var(--lens-y, 0);
+  rotate: calc(var(--lens-tilt) * var(--lens-r, 0));
+  scale: var(--lens-k, 1);
+}
+html.lens [data-lens] img {
+  filter: blur(var(--lens-blur, 0));
+}
+
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
