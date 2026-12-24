@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowIcon, InstagramIcon } from "@/components/Icons";
+import Awake from "@/components/Awake";
 import ContactForm from "@/components/ContactForm";
 import ScatterFrames, {
   ALWAYS_SHOWN,
@@ -63,6 +64,7 @@ export default async function Home() {
           }}
         />
       )}
+      <Awake />
       {/* Hero / about — full-bleed so the frames can scatter to the edges */}
       <section className="relative overflow-hidden">
         <ScatterFrames items={collage} lensId={lensPhoto?.id} />

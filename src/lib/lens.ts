@@ -23,10 +23,11 @@ export function lens(key: string) {
     return;
   }
 
-  // how long it runs, how fast a skip finishes it, and how long the photo gets to load
-  const MS = 2250;
+  // how long it runs, how fast a skip finishes it, and how long the photo and the page get to load.
+  // a slow phone runs out of that time and just gets the page
+  const MS = 1900;
   const RUSH = 160;
-  const PATIENCE = 700;
+  const PATIENCE = 800;
   const BLADES = 9;
   const SKIPS = ["pointerdown", "keydown", "wheel", "touchmove", "scroll"];
   const VARS = ["x", "y", "r", "k", "o", "blur", "page", "rise"];
@@ -34,12 +35,11 @@ export function lens(key: string) {
   let t = 0;
   let last = 0;
   let raf = 0;
-  let waited = 0;
   let rush = 0;
   let slow = 16;
   let frames = 0;
   let over = false;
-  let ready = false;
+  let going = false;
   let photo: HTMLElement | null = null;
   // how much of the page is showing, a tap before that shouldn't press something nobody can see
   let shown = 0;
@@ -55,6 +55,8 @@ export function lens(key: string) {
     over = true;
     cancelAnimationFrame(raf);
     clearTimeout(limit);
+    clearTimeout(wait);
+    nav.removeEventListener("page-awake", start);
     SKIPS.forEach((name) => nav.removeEventListener(name, skip, true));
     document.removeEventListener("visibilitychange", stop);
     root.classList.remove("lens");
@@ -66,6 +68,7 @@ export function lens(key: string) {
 
   // any input plays the rest in a blink
   function skip(e?: Event) {
+    if (!going) stop();
     if (!rush) rush = (1 - t) / RUSH;
     const at = e?.target as Element | null | undefined;
     if (e?.type !== "pointerdown" || shown > 0.3 || at?.closest?.("header")) return;
@@ -155,7 +158,8 @@ export function lens(key: string) {
     if (!canvas || !ctx || !hero || !photo) return;
     const w = hero.clientWidth;
     const h = hero.clientHeight;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    // dark soft blades don't need every pixel of a sharp screen
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -180,7 +184,7 @@ export function lens(key: string) {
     set("y", `${((my - py) * (1 - rise)).toFixed(2)}px`);
     set("k", k.toFixed(4));
     set("r", go.toFixed(4));
-    // it isn't there at all until the blades are shut in front of it
+    // the photo isn't there at all until the blades are shut in front of it
     set("o", t < 0.065 ? "0" : (1 - 0.45 * smooth(part(0.72, 1))).toFixed(3));
 
     // focus pulls in, slips a hair past, and locks
@@ -237,34 +241,15 @@ export function lens(key: string) {
     ctx.globalAlpha = 1;
   }
 
-  // finds the photo once the page has it, true when it's loaded and ready to show
-  function look() {
-    if (!photo) {
-      photo = document.querySelector<HTMLElement>("[data-lens]");
-      const img = photo?.querySelector("img");
-      if (img) img.decode().then(() => (ready = true), stop);
-    }
-    return ready;
-  }
-
   function frame(now: number) {
     // a long frame while the page loads only moves it a little, so nothing jumps
     const gap = last ? now - last : 0;
     last = now;
-    const move = Math.min(gap, 50);
+    t = Math.min(1, t + Math.min(gap, 50) * (rush || 1 / MS));
+    // ends early when the frames stay slow
+    slow += (gap - slow) * 0.12;
+    if (++frames > 12 && slow > 45) skip();
     try {
-      // the blades stay shut until the photo is here. if it takes too long the page just shows
-      if (!look()) {
-        waited += gap;
-        if (waited > PATIENCE || scrollY > 10) return stop();
-        t = Math.min(0.07, t + move / MS);
-        if (rush) return stop();
-      } else {
-        t = Math.min(1, t + move * (rush || 1 / MS));
-        // ends early when the frames stay slow
-        slow += (gap - slow) * 0.12;
-        if (++frames > 12 && slow > 45) skip();
-      }
       draw();
     } catch {
       return stop();
@@ -273,10 +258,27 @@ export function lens(key: string) {
     else raf = requestAnimationFrame(frame);
   }
 
-  // the hard limit, in case the frames never come
+  // starts once the page has finished waking up and the photo is in, so it never competes with loading.
+  // until then it's just dark
+  function start() {
+    photo = document.querySelector<HTMLElement>("[data-lens]");
+    const img = photo?.querySelector("img");
+    if (over) return;
+    if (!img || scrollY > 10) return stop();
+    img.decode().then(() => {
+      if (over) return;
+      clearTimeout(wait);
+      going = true;
+      raf = requestAnimationFrame(frame);
+    }, stop);
+  }
+
+  // the page shows without any of this when loading takes too long, and there's a hard limit in case the frames never come
+  const wait = setTimeout(stop, PATIENCE);
   const limit = setTimeout(stop, MS + 1200);
   root.classList.add("lens");
   SKIPS.forEach((name) => nav.addEventListener(name, skip, { capture: true, passive: true }));
   document.addEventListener("visibilitychange", stop);
-  raf = requestAnimationFrame(frame);
+  // sent by the Awake component once react is running
+  nav.addEventListener("page-awake", start, { once: true });
 }
